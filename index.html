@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام محاسبة تطبيقات التوصيل - العراق</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Arabic', sans-serif;
+            background-color: #f0f2f5;
+        }
+        .card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .tab-active {
+            border-bottom: 3px solid #4f46e5;
+            color: #4f46e5;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-center mb-8 bg-indigo-900 p-6 rounded-2xl text-white shadow-lg border-b-4 border-yellow-500">
+            <div class="mb-4 md:mb-0 text-center md:text-right">
+                <h1 class="text-2xl font-bold">إدارة مبيعات التوصيل (العراق)</h1>
+                <p class="opacity-80">محاسبة دقيقة لشركات طلبات، بلي، وتوترز بالدينار العراقي</p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="openModal()" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-xl font-bold shadow-md transition">
+                    + إضافة وصل جديد
+                </button>
+            </div>
+        </header>
+
+        <!-- Company Tabs -->
+        <div class="flex overflow-x-auto gap-4 mb-6 bg-white p-2 rounded-xl shadow-sm border">
+            <button onclick="filterByPlatform('all')" id="tab-all" class="px-6 py-2 font-bold whitespace-nowrap tab-active text-sm">كافة الشركات</button>
+            <button onclick="filterByPlatform('Talabat')" id="tab-Talabat" class="px-6 py-2 font-bold whitespace-nowrap text-gray-500 hover:text-indigo-600 text-sm">طلبات - Talabat</button>
+            <button onclick="filterByPlatform('Baly')" id="tab-Baly" class="px-6 py-2 font-bold whitespace-nowrap text-gray-500 hover:text-indigo-600 text-sm">بلي - Baly</button>
+            <button onclick="filterByPlatform('Toters')" id="tab-Toters" class="px-6 py-2 font-bold whitespace-nowrap text-gray-500 hover:text-indigo-600 text-sm">توترز - Toters</button>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+            <div class="card p-6 border-r-4 border-blue-500">
+                <p class="text-gray-500 text-xs mb-1">إجمالي المبيعات</p>
+                <h3 id="totalSales" class="text-xl font-bold text-gray-800">0 د.ع</h3>
+            </div>
+            <div class="card p-6 border-r-4 border-red-500">
+                <p class="text-gray-500 text-xs mb-1">الخصومات والعمولات</p>
+                <h3 id="totalFees" class="text-xl font-bold text-gray-800">0 د.ع</h3>
+            </div>
+            <div class="card p-6 border-r-4 border-green-500">
+                <p class="text-gray-500 text-xs mb-1">الصافي المستحق (أرباح)</p>
+                <h3 id="netProfit" class="text-xl font-bold text-green-600">0 د.ع</h3>
+            </div>
+            <div class="card p-6 border-r-4 border-yellow-500">
+                <p class="text-gray-500 text-xs mb-1">عدد الطلبات</p>
+                <h3 id="orderCount" class="text-xl font-bold text-gray-800">0</h3>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Table Section -->
+            <div class="lg:col-span-2">
+                <div class="card overflow-hidden min-h-[400px]">
+                    <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
+                        <h2 class="font-bold flex items-center gap-2">
+                            <span id="currentViewTitle">سجل كافة العمليات</span>
+                        </h2>
+                        <div class="flex gap-2 text-xs">
+                            <button onclick="clearData()" class="text-red-500 hover:bg-red-50 px-3 py-1 rounded">مسح السجل</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-sm">
+                            <thead class="bg-gray-100 text-gray-600 font-bold">
+                                <tr>
+                                    <th class="p-4">الشركة</th>
+                                    <th class="p-4">المبلغ الكلي</th>
+                                    <th class="p-4">الخصم</th>
+                                    <th class="p-4">العمولة</th>
+                                    <th class="p-4">الصافي</th>
+                                    <th class="p-4 text-xs">التاريخ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTableBody" class="divide-y text-gray-700 font-mono">
+                                <!-- سيتم تعبئة البيانات هنا -->
+                            </tbody>
+                        </table>
+                        <div id="noDataMessage" class="hidden p-10 text-center text-gray-400">لا توجد سجلات حالياً</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chart & Summary Section -->
+            <div class="lg:col-span-1">
+                <div class="card p-6 mb-4">
+                    <h2 class="font-bold mb-4 text-sm">مقارنة مبيعات الشركات</h2>
+                    <canvas id="platformChart"></canvas>
+                </div>
+                <div class="card p-6">
+                    <h2 class="font-bold mb-4 text-sm">مستحقات الشركات بالدينار</h2>
+                    <div id="platformSummary" class="space-y-3">
+                        <!-- ملخص كل منصة -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for New Order -->
+    <div id="orderModal" class="fixed inset-0 bg-black bg-opacity-60 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
+            <h2 class="text-xl font-bold mb-4 text-indigo-700 border-b pb-2">تسجيل طلب جديد</h2>
+            <form id="orderForm" class="space-y-4 text-sm">
+                <div>
+                    <label class="block text-gray-600 mb-1 font-bold">شركة التوصيل</label>
+                    <select id="platform" class="w-full border-2 border-gray-100 p-2 rounded-lg focus:border-indigo-500 outline-none" required>
+                        <option value="Talabat">طلبات - Talabat</option>
+                        <option value="Baly">بلي - Baly</option>
+                        <option value="Toters">توترز - Toters</option>
+                        <option value="Other">أخرى</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-600 mb-1">مبلغ القائمة (د.ع)</label>
+                        <input type="number" id="basePrice" placeholder="مثلاً 15000" class="w-full border p-2 rounded-lg" required>
+                    </div>
+                    <div>
+                        <label class="block text-gray-600 mb-1">خصم من المطعم (د.ع)</label>
+                        <input type="number" id="discount" value="0" class="w-full border p-2 rounded-lg">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-600 mb-1 font-bold">نسبة العمولة (%)</label>
+                        <input type="number" id="commissionRate" step="0.1" value="20" class="w-full border p-2 rounded-lg" required>
+                    </div>
+                    <div>
+                        <label class="block text-gray-600 mb-1">رسوم توصيل/إضافية</label>
+                        <input type="number" id="extraFees" value="0" class="w-full border p-2 rounded-lg">
+                    </div>
+                </div>
+                <div class="flex gap-2 pt-4">
+                    <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-lg font-bold shadow-lg transition">حفظ الطلب</button>
+                    <button type="button" onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-600 py-3 rounded-lg font-bold">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let orders = JSON.parse(localStorage.getItem('iraqDeliveryOrders_v1')) || [];
+        let currentFilter = 'all';
+        let myChart;
+
+        const platformLabels = {
+            'Talabat': 'طلبات',
+            'Baly': 'بلي',
+            'Toters': 'توترز',
+            'Other': 'أخرى'
+        };
+
+        const platformColors = {
+            'Talabat': '#ff5a00',
+            'Baly': '#ffcc00',
+            'Toters': '#00d084',
+            'Other': '#64748b'
+        };
+
+        // دالة لتنسيق العملة العراقية بشكل جميل
+        function formatIQD(amount) {
+            return new Intl.NumberFormat('ar-IQ').format(Math.round(amount)) + ' د.ع';
+        }
+
+        function openModal() {
+            document.getElementById('orderModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('orderModal').classList.add('hidden');
+            document.getElementById('orderForm').reset();
+        }
+
+        function filterByPlatform(platform) {
+            currentFilter = platform;
+            
+            document.querySelectorAll('[id^="tab-"]').forEach(btn => {
+                btn.classList.remove('tab-active', 'text-indigo-600');
+                btn.classList.add('text-gray-500');
+            });
+            document.getElementById('tab-' + platform).classList.add('tab-active', 'text-indigo-600');
+            document.getElementById('tab-' + platform).classList.remove('text-gray-500');
+
+            document.getElementById('currentViewTitle').innerText = platform === 'all' ? 'سجل كافة العمليات' : `سجل عمليات ${platformLabels[platform]}`;
+            
+            updateUI();
+        }
+
+        function clearData() {
+            if(confirm('سيتم حذف السجل بالكامل، هل أنت متأكد؟')) {
+                orders = [];
+                updateUI();
+            }
+        }
+
+        document.getElementById('orderForm').onsubmit = function(e) {
+            e.preventDefault();
+            
+            const basePrice = parseFloat(document.getElementById('basePrice').value);
+            const discount = parseFloat(document.getElementById('discount').value);
+            const commissionRate = parseFloat(document.getElementById('commissionRate').value);
+            const extraFees = parseFloat(document.getElementById('extraFees').value);
+            const platform = document.getElementById('platform').value;
+
+            // الحسابات المحاسبية
+            const priceAfterDiscount = basePrice - discount;
+            const commissionAmount = (priceAfterDiscount * (commissionRate / 100)) + extraFees;
+            const netAmount = priceAfterDiscount - commissionAmount;
+
+            const newOrder = {
+                id: Date.now(),
+                platform: platform,
+                basePrice: basePrice,
+                discount: discount,
+                commission: commissionAmount,
+                net: netAmount,
+                date: new Date().toLocaleDateString('ar-IQ') + ' ' + new Date().toLocaleTimeString('ar-IQ', {hour: '2-digit', minute:'2-digit'})
+            };
+
+            orders.unshift(newOrder);
+            updateUI();
+            closeModal();
+        };
+
+        function updateUI() {
+            localStorage.setItem('iraqDeliveryOrders_v1', JSON.stringify(orders));
+            
+            const filteredOrders = currentFilter === 'all' ? orders : orders.filter(o => o.platform === currentFilter);
+
+            const totals = filteredOrders.reduce((acc, curr) => {
+                acc.sales += curr.basePrice;
+                acc.fees += (curr.discount + curr.commission);
+                acc.net += curr.net;
+                return acc;
+            }, { sales: 0, fees: 0, net: 0 });
+
+            document.getElementById('totalSales').innerText = formatIQD(totals.sales);
+            document.getElementById('totalFees').innerText = formatIQD(totals.fees);
+            document.getElementById('netProfit').innerText = formatIQD(totals.net);
+            document.getElementById('orderCount').innerText = filteredOrders.length;
+
+            const tableBody = document.getElementById('ordersTableBody');
+            const noData = document.getElementById('noDataMessage');
+            
+            if (filteredOrders.length === 0) {
+                tableBody.innerHTML = '';
+                noData.classList.remove('hidden');
+            } else {
+                noData.classList.add('hidden');
+                tableBody.innerHTML = filteredOrders.map(order => `
+                    <tr class="hover:bg-gray-50 transition border-b">
+                        <td class="p-4">
+                            <span class="px-2 py-1 rounded text-[10px] font-bold" style="background-color: ${platformColors[order.platform]}22; color: ${platformColors[order.platform]}">
+                                ${platformLabels[order.platform]}
+                            </span>
+                        </td>
+                        <td class="p-4 font-bold text-gray-600">${formatIQD(order.basePrice)}</td>
+                        <td class="p-4 text-red-500">-${formatIQD(order.discount)}</td>
+                        <td class="p-4 text-orange-600">-${formatIQD(order.commission)}</td>
+                        <td class="p-4 font-bold text-green-700 bg-green-50">${formatIQD(order.net)}</td>
+                        <td class="p-4 text-[9px] text-gray-400 font-sans">${order.date}</td>
+                    </tr>
+                `).join('');
+            }
+
+            updateChartAndSummary();
+        }
+
+        function updateChartAndSummary() {
+            const summary = {};
+            orders.forEach(order => {
+                if(!summary[order.platform]) {
+                    summary[order.platform] = { sales: 0, net: 0, count: 0 };
+                }
+                summary[order.platform].sales += order.basePrice;
+                summary[order.platform].net += order.net;
+                summary[order.platform].count++;
+            });
+
+            const summaryContainer = document.getElementById('platformSummary');
+            summaryContainer.innerHTML = ['Talabat', 'Baly', 'Toters', 'Other'].map(key => {
+                if(!summary[key]) return '';
+                return `
+                    <div class="flex justify-between items-center p-3 border-r-4 rounded-lg bg-gray-50" style="border-color: ${platformColors[key]}">
+                        <div>
+                            <p class="font-bold text-sm">${platformLabels[key]}</p>
+                            <p class="text-[10px] text-gray-500">${summary[key].count} طلبات</p>
+                        </div>
+                        <div class="text-left">
+                            <p class="text-indigo-900 font-bold text-sm">${formatIQD(summary[key].net)}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const ctx = document.getElementById('platformChart').getContext('2d');
+            if(myChart) myChart.destroy();
+
+            const chartDataKeys = Object.keys(summary);
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: chartDataKeys.map(k => platformLabels[k]),
+                    datasets: [{
+                        data: chartDataKeys.map(k => summary[k].sales),
+                        backgroundColor: chartDataKeys.map(k => platformColors[k]),
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { family: 'Noto Sans Arabic', size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        window.onload = () => filterByPlatform('all');
+    </script>
+</body>
+</html>
